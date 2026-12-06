@@ -189,7 +189,7 @@
 
   /* ================= DIRECT (réplica do Instagram) ================= */
   .dm{border-radius:30px;overflow:hidden;background:#fff;border:1.5px solid var(--linha);box-shadow:0 20px 50px rgba(0,0,0,.08);
-    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;height:min(720px,86vh)}
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;height:min(720px,86vh);height:min(720px,calc(100svh - 20px));scroll-margin-top:10px;transition:height .15s}
   .dm-top{display:flex;align-items:center;gap:10px;padding:12px 12px;border-bottom:1px solid #f0f0f0;flex:none}
   .circ{width:38px;height:38px;border-radius:50%;border:1px solid #e5e5e5;display:grid;place-items:center;flex:none;background:#fff}
   .circ svg{width:18px;height:18px}
@@ -199,6 +199,7 @@
   .dm-top .nm b{font-size:15px;font-weight:700;display:flex;align-items:center;gap:4px}
   .dm-top .nm b svg{width:14px;height:14px}
   .dm-top .nm small{font-size:12.5px;color:var(--ig-texto)}
+  .dm.teclado .perfil{display:none}
   .dm-corpo{flex:1;overflow-y:auto;padding:0 12px 10px;scroll-behavior:smooth}
   .perfil{text-align:center;padding:22px 10px 18px}
   .perfil img{width:84px;height:84px;border-radius:50%;object-fit:cover}
@@ -496,10 +497,10 @@ function linhaEle(html, extra=''){
 async function fala(textos){
   for(const t of [].concat(textos)){
     limparVisto();
-    await espera(350);
+    await espera(220);
     $('status').textContent='Digitando...'; $('status').classList.add('digitando');
     const d = linhaEle('<div class="bl"><i></i><i></i><i></i></div>','dig');
-    await espera(Math.min(900 + t.length*18, 2600));
+    await espera(Math.min(650 + t.length*15, 2200));
     d.classList.remove('dig');
     $('status').textContent='virgilioteixeiraa'; $('status').classList.remove('digitando');
     d.querySelector('.bl').innerHTML = t;
@@ -713,10 +714,34 @@ function salvar(){
 }
 
 travarBarra('Mensagem...');
-const obs=new IntersectionObserver(es=>{
-  if(es.some(e=>e.isIntersecting)){ obs.disconnect(); iniciou=true; conversa(); }
-},{threshold:.35});
+function iniciar(){ if(iniciou) return; iniciou=true; obs.disconnect(); conversa(); }
+const obs=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)) iniciar(); },{threshold:.35});
 obs.observe($('dm'));
+
+/* Botão da capa: leva direto para a conversa, com o campo de digitar visível */
+document.querySelectorAll('a[href="#proposta"]').forEach(a=>a.addEventListener('click', e=>{
+  e.preventDefault();
+  $('dm').scrollIntoView({behavior:'smooth', block:'start'});
+  iniciar();
+}));
+
+/* Teclado do celular: a conversa encolhe para caber acima do teclado */
+const dmEl=$('dm'), vv=window.visualViewport;
+function ajustarTeclado(){
+  if(!vv || window.innerWidth>=900) return;
+  if(document.activeElement===campo){
+    dmEl.classList.add('teclado');
+    dmEl.style.height = Math.max(300, vv.height - 16) + 'px';
+    const topo = dmEl.getBoundingClientRect().top + window.scrollY - 8 - vv.offsetTop;
+    window.scrollTo({top: topo, behavior:'auto'});
+    desce(); requestAnimationFrame(desce); setTimeout(desce, 120);
+  }
+}
+if(vv){ vv.addEventListener('resize', ajustarTeclado); vv.addEventListener('scroll', ()=>{ if(document.activeElement===campo) desce(); }); }
+campo.addEventListener('focus', ()=>{ setTimeout(ajustarTeclado, 60); setTimeout(ajustarTeclado, 350); });
+barra.querySelector('.env').addEventListener('mousedown', e=>e.preventDefault());
+sug.addEventListener('mousedown', e=>e.preventDefault());
+campo.addEventListener('blur', ()=>{ setTimeout(()=>{ if(document.activeElement!==campo){ dmEl.style.height=''; dmEl.classList.remove('teclado'); desce(); } }, 150); });
 </script>
 </body>
 </html>
